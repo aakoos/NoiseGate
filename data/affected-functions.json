@@ -1,0 +1,47 @@
+{
+  "about": "Function-level supplement to OSV. npm advisories name the vulnerable function only in their prose, not in machine-readable form; this file adds it for advisories whose own text names the public function. Every entry quotes the advisory. Only list an advisory when the named functions are the complete public entry points. See CONTRIBUTING.md.",
+  "advisories": {
+    "GHSA-35jh-r3h4-6jhm": {
+      "package": "lodash",
+      "functions": ["template"],
+      "quote": "vulnerable to Command Injection via the template function",
+      "source": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm"
+    },
+    "GHSA-r5fr-rjxr-66jc": {
+      "package": "lodash",
+      "functions": ["template"],
+      "quote": "Code Injection via `_.template` imports key names",
+      "source": "https://github.com/advisories/GHSA-r5fr-rjxr-66jc"
+    },
+    "GHSA-29mw-wpgm-hmr9": {
+      "package": "lodash",
+      "functions": ["toNumber", "trim", "trimEnd"],
+      "quote": "Regular Expression Denial of Service (ReDoS) via the `toNumber`, `trim` and `trimEnd` functions",
+      "source": "https://github.com/advisories/GHSA-29mw-wpgm-hmr9"
+    },
+    "GHSA-xxjr-mmjv-4gpg": {
+      "package": "lodash",
+      "functions": ["unset", "omit", "pullAt"],
+      "quote": "The `_.unset`, `_.omit`, and `_.pullAt` functions are vulnerable to prototype pollution",
+      "source": "https://github.com/advisories/GHSA-xxjr-mmjv-4gpg"
+    },
+    "GHSA-qwph-4952-7xr6": {
+      "package": "jsonwebtoken",
+      "functions": ["verify"],
+      "quote": "signature validation bypass due to insecure default algorithm in jwt.verify()",
+      "source": "https://github.com/advisories/GHSA-qwph-4952-7xr6"
+    },
+    "GHSA-hjrf-2m68-5959": {
+      "package": "jsonwebtoken",
+      "functions": ["verify"],
+      "quote": "passing a poorly implemented key retrieval function (the `secretOrPublicKey` argument of jwt.verify) will result in incorrect verification of tokens",
+      "source": "https://github.com/advisories/GHSA-hjrf-2m68-5959"
+    },
+    "GHSA-869p-cjfg-cm3x": {
+      "package": "jws",
+      "functions": ["createVerify"],
+      "quote": "Application uses the jws.createVerify() function for HMAC algorithms",
+      "source": "https://github.com/advisories/GHSA-869p-cjfg-cm3x"
+    }
+  }
+}

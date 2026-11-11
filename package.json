@@ -1,0 +1,39 @@
+{
+  "name": "noisegate",
+  "version": "0.1.0",
+  "description": "Dependency vulnerability triage: filters the noise out of vulnerability alerts and tells you what to fix first.",
+  "keywords": [
+    "security",
+    "vulnerability",
+    "dependencies",
+    "triage",
+    "osv",
+    "npm-audit",
+    "reachability",
+    "alert-fatigue"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "noisegate": "src/cli.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "data",
+    "web",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "scan": "node src/cli.js",
+    "serve": "node src/cli.js serve",
+    "test": "node --test",
+    "sample": "node scripts/build-sample.js"
+  }
+}

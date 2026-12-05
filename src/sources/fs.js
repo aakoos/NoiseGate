@@ -95,11 +95,11 @@ export async function loadDirectory(target, limits = DEFAULT_LIMITS) {
     if (found.length) {
       throw new NoiseGateError(
         'LOCK_UNSUPPORTED',
-        `Found ${found.join(', ')}, but only package-lock.json is supported so far.`,
+        `Found ${found.join(', ')}, but only npm, pnpm and Yarn lockfiles are supported so far.`,
         { found, ecosystems: [...new Set(found.map((f) => UNSUPPORTED_LOCKFILES[f]))] },
       );
     }
-    throw new NoiseGateError('LOCK_NOT_FOUND', `No package-lock.json in ${root}`, { path: root });
+    throw new NoiseGateError('LOCK_NOT_FOUND', `No lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock) in ${root}`, { path: root });
   }
 
   const manifestName = MANIFEST_FOR[ecosystem];

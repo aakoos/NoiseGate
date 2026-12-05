@@ -56,9 +56,9 @@ Szabályok:
 - A `functions` a **teljes** nyilvános belépési pontok listája legyen. Ha a hibás belső függvényt a csomag más nyilvános függvényei is hívják (például a `semver` csomag `Range` osztályát a `satisfies`, a `validRange` és társaik), akkor vagy sorold fel mindet, vagy hagyd ki a riasztást. A hiányos lista valódi veszélyt rejtene el.
 - A `package` egyezzen a riasztásban szereplő csomagnévvel; más csomagra a bejegyzés nem hat.
 
-### Új ökoszisztéma (PyPI, Maven, yarn, pnpm)
+### Új ökoszisztéma vagy lockfile (PyPI, Maven, Bun)
 
-1. Írj beolvasót a `src/parsers/` alá, amely ugyanazt az alakot adja vissza, mint a `parsers/npm.js` (`packages`, `roots`, `dependents`).
+1. Írj beolvasót a `src/parsers/` alá, amely ugyanazt az alakot adja vissza, mint a `parsers/npm.js` (`packages`, `roots`, `dependents`). Ha a lockfile csak feloldott gráfot tárol (mint a pnpm és a Yarn), a `parsers/build.js` elkészíti belőle ezt az alakot.
 2. Vedd fel a fájlnevet a `src/parsers/index.js` `LOCKFILES` listájába.
 3. Ha a nyelv nem JavaScript, kell hozzá elérhetőség-elemző is a `src/reachability/` alá.
 

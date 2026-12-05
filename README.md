@@ -35,7 +35,7 @@ console.log(`${result.stats.real} valódi a ${result.stats.alerts} riasztásból
 ## Fejlesztés
 
 ```bash
-npm test        # 136 teszt, hálózat nélkül (az OSV, a registry és a GitHub álcázva)
+npm test        # 137 teszt, hálózat nélkül (az OSV, a registry és a GitHub álcázva)
 ```
 
 - [docs/architecture.md](docs/architecture.md) – a folyamat, a szűrők döntési táblája, az eredmény alakja, a webes backend és a GitHub App beállítása
@@ -69,7 +69,7 @@ A rangsor képlete: `pont = (megoldott valódi riasztások súlyossága) / kock�
 - Több közvetlen függőség alá tartozó közvetett csomagot a terv nem von össze, külön lépés marad.
 - Csak npm (`package-lock.json`). A `yarn.lock`, `pnpm-lock.yaml`, PyPI és Maven még nincs.
 - A GitHub App belépést tesztek fedik le a GitHub válaszait utánzó álcával, de valódi GitHub Appal még nincs kipróbálva.
-- A CI (Node 20, 22, 24; Linux és Windows) még nem futott GitHubon; a tesztek helyben Node 24-en mennek át.
+- A CI (Node 20, 22, 24; Linux és Windows) zölden fut GitHubon.
 
 ## Adatkezelés
 

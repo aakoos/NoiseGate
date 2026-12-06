@@ -32,6 +32,25 @@ const result = await scanDirectory('./projekt');
 console.log(`${result.stats.real} valódi a ${result.stats.alerts} riasztásból`);
 ```
 
+## Képernyőképek
+
+### Webes felület
+
+| Kezdőlap | Eredmény |
+| --- | --- |
+| [![Kezdőlap](docs/screenshots/web-home.png)](docs/screenshots/web-home.png) | [![Elemzés eredménye](docs/screenshots/web-report.png)](docs/screenshots/web-report.png) |
+| GitHub-repó megadása vagy a mintaprojekt megnyitása | 119 riasztásból 52 valódi veszély a mintaprojektben |
+
+[![Teendők: rangsorolt javítási terv](docs/screenshots/web-plan.png)](docs/screenshots/web-plan.png)
+*Teendők: rangsorolt, összevont frissítési terv, másolható parancsokkal*
+
+### Parancssor
+
+| Javítási terv | Valódi jelek |
+| --- | --- |
+| [![CLI javítási terv](docs/screenshots/cli-plan.png)](docs/screenshots/cli-plan.png) | [![CLI valódi jelek hívási útvonallal](docs/screenshots/cli-signals.png)](docs/screenshots/cli-signals.png) |
+| Az OWASP Juice Shop elemzése: 161 riasztás, 78 valódi | Hívási útvonal, hibás függvény és súlyosság riasztásonként |
+
 ## Fejlesztés
 
 ```bash

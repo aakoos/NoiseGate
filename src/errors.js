@@ -17,6 +17,7 @@ export function httpStatusFor(code) {
     case 'URL_INVALID':
     case 'LOCK_INVALID_JSON':
     case 'LOCK_UNSUPPORTED_FORMAT':
+    case 'LOCK_PARSE':
       return 400;
     case 'AUTH_REQUIRED':
       return 401;

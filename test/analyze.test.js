@@ -53,7 +53,7 @@ test('end to end: every alert gets a verdict, a reason and evidence', async () =
   assert.equal(called.functionsSource, 'curated');
   assert.equal(called.evidence.calls[0].code, 'return _.template(text)({});');
   assert.deepEqual(result.project, {
-    name: 'demo', source: { type: 'test', label: 'demo' }, ecosystem: 'npm', lockfile: 'package-lock.json', lockfileVersion: 3,
+    name: 'demo', source: { type: 'test', label: 'demo' }, ecosystem: 'npm', manager: 'npm', lockfile: 'package-lock.json', lockfileVersion: 3,
   });
   assert.equal(result.schema, 1);
   assert.deepEqual(result.warnings, []);
@@ -128,7 +128,7 @@ test('a clean project yields an empty, well-formed result', async () => {
 
 test('unknown lockfile names and OSV outages surface as coded errors', async () => {
   await assert.rejects(
-    analyze(project({ lockfile: { path: 'yarn.lock', text: '' } }), { useRegistry: false }),
+    analyze(project({ lockfile: { path: 'bun.lockb', text: '' } }), { useRegistry: false }),
     (err) => err instanceof NoiseGateError && err.code === 'LOCK_UNSUPPORTED',
   );
   const down = createOsvClient({ retries: 0, fetchImpl: async () => { throw new Error('offline'); } });
@@ -142,7 +142,7 @@ test('renderReport prints the headline, the plan, the call path and the noise su
   const hu = renderReport(result, { lang: 'hu', color: false, width: 100 });
   assert.match(hu, /6 riasztás\. 2 valódi veszély\./);
   assert.match(hu, /npm install lodash@4\.17\.21/);
-  assert.match(hu, /"overrides":\{"qs":"\^6\.7\.3"\}/);
+  assert.match(hu, /"overrides": \{ "qs": "\^6\.7\.3" \}/);
   assert.match(hu, /src\/render\.js:4 {2}return _\.template\(text\)\(\{\}\);/);
   assert.match(hu, /lodash › template\(\)/);
   assert.match(hu, /express@4\.17\.1 → qs@6\.7\.0/);

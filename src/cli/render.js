@@ -3,6 +3,7 @@
  */
 
 import { messages } from './messages.js';
+import { patchText } from '../plan.js';
 
 const REASON_ORDER = { malware: 0, called: 1, imported: 2, transitive: 3, 'no-source': 4 };
 const BLOCKS = '▁▂▃▄▅▆▇█';
@@ -129,8 +130,23 @@ export function renderReport(result, { lang = 'en', color = false, width = 80, s
         `${c.amberBold(String(i + 1).padStart(2))}  ${c.bold(item.package)} ${item.from} → ${c.bold(item.to)}   ${bump}   ${c.dim(summary)}`,
       );
       if (item.manifestPatch) {
-        push(`    ${JSON.stringify(item.manifestPatch).slice(1, -1)}  ${c.dim(t.overrideHint)} ${item.command}`);
-        push(`    ${c.dim(t.blockedBy([...new Set(item.blockers.map((b) => `${b.parent} (${b.range})`))].join(', ')))}`);
+        const file = item.patchFile ?? 'package.json';
+        const lines = patchText(file, item.manifestPatch).split('\n');
+        if (lines.length === 1) push(`    ${lines[0]}  ${c.dim(t.overrideHint(file))} ${item.command}`);
+        else {
+          push(`    ${c.dim(t.overrideIn(file))}`);
+          for (const line of lines) push(`      ${line}`);
+          push(`    ${c.dim(t.thenRun)} ${item.command}`);
+        }
+        push(
+          `    ${c.dim(
+            !item.blockers.length
+              ? t.noInRangeUpdate
+              : item.blockers.every((b) => b.range === '?')
+                ? t.rangeUnknown([...new Set(item.blockers.map((b) => b.parent))].join(', '))
+                : t.blockedBy([...new Set(item.blockers.map((b) => `${b.parent} (${b.range})`))].join(', ')),
+          )}`,
+        );
       } else {
         push(`    ${item.command}`);
       }

@@ -14,7 +14,7 @@
  */
 
 import { normalizeVuln } from './osv.js';
-import { installCommand, rescore, riskOf, sortPlan } from './plan.js';
+import { installCommand, MANAGERS, managerOf, rescore, riskOf, sortPlan } from './plan.js';
 import { dependencyRange, maxSatisfying, stableVersions } from './registry.js';
 import { gt, gte, maxVersion, parse } from './semver.js';
 
@@ -68,6 +68,7 @@ async function resolveChain(registry, names, version) {
  * @returns {Promise<object[]>} a new, re-ranked plan
  */
 export async function consolidatePlan({ plan, lock, registry }) {
+  const manager = managerOf(lock);
   const items = new Map(plan.map((item) => [item.id, item]));
   const directByRoot = new Map();
   for (const item of plan) if (item.direct && item.rootPath) directByRoot.set(item.rootPath, item);
@@ -154,7 +155,7 @@ export async function consolidatePlan({ plan, lock, registry }) {
           to: choice.version,
           bump: parentRisk.bump,
           breaking: parentRisk.breaking,
-          command: installCommand(rootNode.name, choice.version, child.roots[0].dev),
+          command: installCommand(rootNode.name, choice.version, child.roots[0].dev, manager),
         };
       }
       continue;
@@ -176,7 +177,9 @@ export async function consolidatePlan({ plan, lock, registry }) {
         dev: rootNode.dev,
         strategy: 'install',
         command: '',
+        manager,
         manifestPatch: null,
+        patchFile: null,
         blockers: [],
         roots: [],
         rootPath,
@@ -189,7 +192,7 @@ export async function consolidatePlan({ plan, lock, registry }) {
         leftover: [],
       };
     host.to = choice.version;
-    host.command = installCommand(host.package, host.to, lock.roots.find((r) => r.path === rootPath)?.dev);
+    host.command = installCommand(host.package, host.to, lock.roots.find((r) => r.path === rootPath)?.dev, manager);
     for (const { child, to } of choice.fixed) {
       host.includes.push({
         package: child.package,
@@ -206,6 +209,32 @@ export async function consolidatePlan({ plan, lock, registry }) {
   }
 
   return sortPlan([...items.values()]);
+}
+
+/**
+ * pnpm lockfiles record which version a parent got, not the range it asked for.
+ * Look the range up in the registry for the edges leading to `paths`, so the plan
+ * can tell an in-range update from an override. Edges stay null when the lookup fails.
+ */
+export async function fillMissingRanges({ lock, paths, registry }) {
+  const edges = [];
+  for (const path of new Set(paths)) {
+    for (const edge of lock.dependents.get(path) ?? []) {
+      if (edge.from !== null && edge.range === null) edges.push({ path, edge });
+    }
+  }
+  await Promise.all(
+    edges.map(async ({ path, edge }) => {
+      const parent = lock.packages.get(edge.from);
+      const dep = parent?.deps.find((d) => d.to === path);
+      if (!dep) return;
+      const packument = await registry.getPackument(parent.name);
+      const range = dependencyRange(packument?.versions?.[parent.version], dep.name);
+      if (typeof range !== 'string') return;
+      edge.range = range;
+      dep.range = range;
+    }),
+  );
 }
 
 /**
@@ -244,8 +273,9 @@ export async function verifyTargets({ plan, osv, ecosystem }) {
         const next = maxVersion(open.map((v) => v.fixedIn));
         if (!next || !gt(next, item.to) || riskOf(item.from, next).risk > riskOf(item.from, item.to).risk) continue;
         item.to = next;
-        if (item.strategy === 'install') item.command = installCommand(item.package, next, item.command.includes('--save-dev'));
-        if (item.manifestPatch) item.manifestPatch = { overrides: { [item.package]: `^${next}` } };
+        const manager = Object.hasOwn(MANAGERS, item.manager) ? item.manager : 'npm';
+        if (item.strategy === 'install') item.command = installCommand(item.package, next, /--save-dev|--dev\b/.test(item.command), manager);
+        if (item.manifestPatch) item.manifestPatch = MANAGERS[manager].override(item.package, `^${next}`);
         rescore(item);
         changed = true;
       }

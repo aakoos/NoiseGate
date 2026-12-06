@@ -3,6 +3,28 @@
 
 import { dict, errorText } from './i18n.js';
 
+/** The override fragment to paste: JSON members for package.json, YAML for pnpm-workspace.yaml (mirrors src/plan.js). */
+function patchText(file, patch) {
+  if (file.endsWith('.json')) {
+    const json = (obj) =>
+      Object.entries(obj)
+        .map(([k, v]) => `${JSON.stringify(k)}: ${v && typeof v === 'object' ? `{ ${json(v)} }` : JSON.stringify(v)}`)
+        .join(', ');
+    return json(patch);
+  }
+  const lines = [];
+  const walk = (obj, depth) => {
+    for (const [key, value] of Object.entries(obj)) {
+      if (value && typeof value === 'object') {
+        lines.push(`${'  '.repeat(depth)}${key}:`);
+        walk(value, depth + 1);
+      } else lines.push(`${'  '.repeat(depth)}${JSON.stringify(key)}: ${JSON.stringify(String(value))}`);
+    }
+  };
+  walk(patch, 0);
+  return lines.join('\n');
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SVG_TAGS = new Set(['svg', 'g', 'rect', 'line', 'text']);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -513,13 +535,21 @@ function renderPlan(result) {
       ),
     ];
     if (item.manifestPatch) {
-      const [name, range] = Object.entries(item.manifestPatch.overrides)[0];
+      const file = item.patchFile ?? 'package.json';
       children.push(
-        h('p', { class: 'step-note' }, s.overrideLead),
-        commandBox(`"overrides": { ${JSON.stringify(name)}: ${JSON.stringify(range)} }`),
+        h('p', { class: 'step-note' }, s.overrideLead(file)),
+        commandBox(patchText(file, item.manifestPatch)),
         commandBox(item.command),
         // Two installed versions of one parent can pin the same range: say it once.
-        h('p', { class: 'step-note' }, s.overrideReason([...new Set(item.blockers.map((b) => `${b.parent}: ${b.range}`))].join(', '))),
+        h(
+          'p',
+          { class: 'step-note' },
+          !item.blockers.length
+            ? s.noInRangeUpdate
+            : item.blockers.every((b) => b.range === '?')
+              ? s.rangeUnknown([...new Set(item.blockers.map((b) => b.parent))].join(', '))
+              : s.overrideReason([...new Set(item.blockers.map((b) => `${b.parent}: ${b.range}`))].join(', ')),
+        ),
       );
     } else {
       children.push(commandBox(item.command));

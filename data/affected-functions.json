@@ -42,6 +42,78 @@
       "functions": ["createVerify"],
       "quote": "Application uses the jws.createVerify() function for HMAC algorithms",
       "source": "https://github.com/advisories/GHSA-869p-cjfg-cm3x"
+    },
+    "GHSA-fvqr-27wr-82fm": {
+      "package": "lodash",
+      "functions": ["defaultsDeep", "merge", "mergeWith"],
+      "quote": "The vulnerable functions are 'defaultsDeep', 'merge', and 'mergeWith' which allow a malicious user to modify the prototype of `Object` via `__proto__`",
+      "source": "https://github.com/advisories/GHSA-fvqr-27wr-82fm"
+    },
+    "GHSA-4xc9-xhrj-v574": {
+      "package": "lodash",
+      "functions": ["defaultsDeep", "merge", "mergeWith"],
+      "quote": "The vulnerable functions are 'defaultsDeep', 'merge', and 'mergeWith' which allow a malicious user to modify the prototype of `Object` via `{constructor: {prototype: {...}}}`",
+      "source": "https://github.com/advisories/GHSA-4xc9-xhrj-v574"
+    },
+    "GHSA-jf85-cpcp-j695": {
+      "package": "lodash",
+      "functions": ["defaultsDeep"],
+      "quote": "The function `defaultsDeep` allows a malicious user to modify the prototype of `Object` via `{constructor: {prototype: {...}}}`",
+      "source": "https://github.com/advisories/GHSA-jf85-cpcp-j695"
+    },
+    "GHSA-cf4h-3jhx-xvhq": {
+      "package": "underscore",
+      "functions": ["template"],
+      "quote": "vulnerable to Arbitrary Code Execution via the template function",
+      "source": "https://github.com/advisories/GHSA-cf4h-3jhx-xvhq"
+    },
+    "GHSA-9c47-m6qq-7p4h": {
+      "package": "json5",
+      "functions": ["parse"],
+      "quote": "The `parse` method of the JSON5 library before and including version `2.2.1` does not restrict parsing of keys named `__proto__`",
+      "source": "https://github.com/advisories/GHSA-9c47-m6qq-7p4h"
+    },
+    "GHSA-8j8c-7jfh-h6hx": {
+      "package": "js-yaml",
+      "functions": ["load", "loadAll"],
+      "quote": "The `load()` function may execute arbitrary code injected through a malicious YAML file. [...] The `safeLoad()` function is unaffected.",
+      "source": "https://github.com/advisories/GHSA-8j8c-7jfh-h6hx"
+    },
+    "GHSA-q4v7-4rhw-9hqm": {
+      "package": "node-serialize",
+      "functions": ["unserialize"],
+      "quote": "can be abused to execute arbitrary code via an [immediately invoked function expression](https://en.wikipedia.org/wiki/Immediately-invoked_function_expression) (IIFE) if untrusted user input is passed into `unserialize()`",
+      "source": "https://github.com/advisories/GHSA-q4v7-4rhw-9hqm"
+    },
+    "GHSA-2j2x-2gpw-g8fm": {
+      "package": "flat",
+      "functions": ["unflatten"],
+      "quote": "This affects the function unflatten of the file index.js.",
+      "source": "https://github.com/advisories/GHSA-2j2x-2gpw-g8fm"
+    },
+    "GHSA-qqgx-2p2h-9c37": {
+      "package": "ini",
+      "functions": ["parse", "decode"],
+      "quote": "ini before 1.3.6 vulnerable to Prototype Pollution via ini.parse",
+      "source": "https://github.com/advisories/GHSA-qqgx-2p2h-9c37"
+    },
+    "GHSA-pxg6-pf52-xh8x": {
+      "package": "cookie",
+      "functions": ["serialize"],
+      "quote": "`serialize(\"userName=<script>alert('XSS3')</script>; Max-Age=2592000; a\", value)` would result in `\"userName=<script>alert('XSS3')</script>; Max-Age=2592000; a=test\"`",
+      "source": "https://github.com/advisories/GHSA-pxg6-pf52-xh8x"
+    },
+    "GHSA-9965-vmph-33xx": {
+      "package": "validator",
+      "functions": ["isURL"],
+      "quote": "validator.js has a URL validation bypass vulnerability in its isURL function",
+      "source": "https://github.com/advisories/GHSA-9965-vmph-33xx"
+    },
+    "GHSA-jp4x-w63m-7wgm": {
+      "package": "hoek",
+      "functions": ["merge", "applyToDefaults", "applyToDefaultsWithShallow"],
+      "quote": "The `merge` function, and the `applyToDefaults` and `applyToDefaultsWithShallow` functions which leverage `merge` behind the scenes, are vulnerable to a prototype pollution attack",
+      "source": "https://github.com/advisories/GHSA-jp4x-w63m-7wgm"
     }
   }
 }

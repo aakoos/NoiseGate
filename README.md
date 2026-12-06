@@ -32,10 +32,29 @@ const result = await scanDirectory('./projekt');
 console.log(`${result.stats.real} valódi a ${result.stats.alerts} riasztásból`);
 ```
 
+## Képernyőképek
+
+### Webes felület
+
+| Kezdőlap | Eredmény |
+| --- | --- |
+| [![Kezdőlap](docs/screenshots/web-home.png)](docs/screenshots/web-home.png) | [![Elemzés eredménye](docs/screenshots/web-report.png)](docs/screenshots/web-report.png) |
+| GitHub-repó megadása vagy a mintaprojekt megnyitása | 119 riasztásból 52 valódi veszély a mintaprojektben |
+
+[![Teendők: rangsorolt javítási terv](docs/screenshots/web-plan.png)](docs/screenshots/web-plan.png)
+*Teendők: rangsorolt, összevont frissítési terv, másolható parancsokkal*
+
+### Parancssor
+
+| Javítási terv | Valódi jelek |
+| --- | --- |
+| [![CLI javítási terv](docs/screenshots/cli-plan.png)](docs/screenshots/cli-plan.png) | [![CLI valódi jelek hívási útvonallal](docs/screenshots/cli-signals.png)](docs/screenshots/cli-signals.png) |
+| Az OWASP Juice Shop elemzése: 161 riasztás, 78 valódi | Hívási útvonal, hibás függvény és súlyosság riasztásonként |
+
 ## Fejlesztés
 
 ```bash
-npm test        # 137 teszt, hálózat nélkül (az OSV, a registry és a GitHub álcázva)
+npm test        # 154 teszt, hálózat nélkül (az OSV, a registry és a GitHub álcázva)
 ```
 
 - [docs/architecture.md](docs/architecture.md) – a folyamat, a szűrők döntési táblája, az eredmény alakja, a webes backend és a GitHub App beállítása
@@ -46,6 +65,7 @@ npm test        # 137 teszt, hálózat nélkül (az OSV, a registry és a GitHub
 ```
 src/
   parsers/npm.js            package-lock.json (v1, v2, v3) -> csomagok és függőségi gráf
+  parsers/pnpm.js, yarn.js  pnpm-lock.yaml (5.x, 6.x, 9.x) és yarn.lock (Yarn 1 és 2+) -> ugyanez a gráf
   osv.js                    OSV.dev lekérdezés (csak csomagnév + verzió megy ki)
   reachability/             szövegalapú import- és híváskeresés (JS/TS)
   triage.js                 a két szűrő: valódi jel vagy zaj
@@ -67,7 +87,9 @@ A rangsor képlete: `pont = (megoldott valódi riasztások súlyossága) / kock�
 - Függvényszintű szűrés csak ott van, ahol a `data/affected-functions.json` megadja a hibás függvényt (az OSV npm-hez nem ad gépi adatot). A csomag belső hívásait nem követi.
 - Közvetett függőség belsejébe nem lát bele: amit egy használt csomag behúz, azt valódinak veszi.
 - Több közvetlen függőség alá tartozó közvetett csomagot a terv nem von össze, külön lépés marad.
-- Csak npm (`package-lock.json`). A `yarn.lock`, `pnpm-lock.yaml`, PyPI és Maven még nincs.
+- Csak az npm ökoszisztéma: `package-lock.json`, `pnpm-lock.yaml` (5.x, 6.x, 9.x) és `yarn.lock` (Yarn 1 és 2+). A Bun, a pnpm kísérleti v13-as formátuma, a PyPI és a Maven még nincs.
+- A `pnpm-lock.yaml` nem tárolja, milyen verziótartományt kér a szülőcsomag. Ezt a terv a registryből kérdezi le; registry nélkül a közvetett csomagokat felülbírálással (`overrides`) javasolja frissíteni.
+- A Yarn 1 lockfile nem tartalmazza a workspace-ek függőségeit: ezeket közvetlen, éles függőségnek veszi.
 - A GitHub App belépést tesztek fedik le a GitHub válaszait utánzó álcával, de valódi GitHub Appal még nincs kipróbálva.
 - A CI (Node 20, 22, 24; Linux és Windows) zölden fut GitHubon.
 

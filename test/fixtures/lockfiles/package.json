@@ -1,0 +1,15 @@
+{
+  "name": "real-demo",
+  "version": "1.0.0",
+  "dependencies": {
+    "debug": "2.6.9",
+    "lodash": "4.17.20",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "sw": "npm:string-width@^4.2.0"
+  },
+  "devDependencies": {
+    "agent-base": "6.0.2",
+    "mkdirp": "0.5.5"
+  }
+}

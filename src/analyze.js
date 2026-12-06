@@ -14,7 +14,7 @@ import { createOsvClient, dedupeByAlias, normalizeVuln } from './osv.js';
 import { lockfileSpec } from './parsers/index.js';
 import { buildPlan } from './plan.js';
 import { scanProject } from './reachability/javascript.js';
-import { consolidatePlan, verifyTargets } from './consolidate.js';
+import { consolidatePlan, fillMissingRanges, verifyTargets } from './consolidate.js';
 import { createRegistryClient } from './registry.js';
 import { createTriage } from './triage.js';
 
@@ -142,6 +142,10 @@ export async function analyze(project, options = {}) {
   });
 
   // 5. Fix plan
+  if (useRegistry && registry) {
+    const realPaths = alerts.filter((a) => a.verdict === 'real').flatMap((a) => a.package.paths);
+    await fillMissingRanges({ lock, paths: realPaths, registry });
+  }
   const base = buildPlan({ alerts, lock });
   const { unfixable } = base;
   let { plan } = base;
@@ -158,7 +162,7 @@ export async function analyze(project, options = {}) {
   const warnings = [];
   if (!triage.hasSource) warnings.push({ code: 'NO_SOURCE' });
   if (project.truncated) warnings.push({ code: 'TRUNCATED' });
-  if (lock.lockfileVersion < 2) warnings.push({ code: 'LOCK_V1' });
+  if ((lock.manager ?? 'npm') === 'npm' && lock.lockfileVersion < 2) warnings.push({ code: 'LOCK_V1' });
 
   const result = {
     schema: SCHEMA_VERSION,
@@ -169,6 +173,7 @@ export async function analyze(project, options = {}) {
       name: project.name ?? lock.name ?? 'project',
       source: project.source ?? { type: 'unknown' },
       ecosystem: lock.ecosystem,
+      manager: lock.manager ?? 'npm',
       lockfile: project.lockfile.path,
       lockfileVersion: lock.lockfileVersion,
     },

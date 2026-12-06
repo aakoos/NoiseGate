@@ -189,6 +189,7 @@ export function parseNpmLock(lockText, manifestText = null) {
 
   return {
     ecosystem: 'npm',
+    manager: 'npm',
     lockfileVersion: Number(lock.lockfileVersion ?? 1),
     name: manifest?.name ?? lock.name ?? null,
     packages,

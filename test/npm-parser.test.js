@@ -121,5 +121,7 @@ test('rejects files that are not npm lockfiles', () => {
 test('lockfile names map to parsers', () => {
   assert.equal(lockfileSpec('package-lock.json').ecosystem, 'npm');
   assert.equal(lockfileSpec('npm-shrinkwrap.json').ecosystem, 'npm');
-  assert.equal(lockfileSpec('yarn.lock'), null);
+  assert.equal(lockfileSpec('pnpm-lock.yaml').ecosystem, 'npm');
+  assert.equal(lockfileSpec('yarn.lock').ecosystem, 'npm');
+  assert.equal(lockfileSpec('bun.lock'), null);
 });

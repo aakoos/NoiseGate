@@ -90,8 +90,10 @@ export const dict = {
     copied: 'Kimásolva',
     includes: 'Ezzel együtt frissül:',
     removedDep: 'kikerül',
-    overrideLead: 'Add a package.json-hoz, majd futtasd:',
+    overrideLead: (file) => `Add a ${file} fájlhoz, majd futtasd:`,
     overrideReason: (parents) => `A szülőcsomag rögzíti a régi verziót (${parents}), ezért felül kell bírálni.`,
+    rangeUnknown: (parents) => `A lockfile nem tárolja, milyen verziót engednek a szülőcsomagok (${parents}), ezért a verziót rögzítjük.`,
+    noInRangeUpdate: 'A Yarn 1-nek nincs megbízható parancsa egy közvetett függőség frissítésére, ezért rögzítjük a verziót.',
     alternative: 'Vagy a szülő frissítésével:',
     verifiedClean: 'A célverziókban az OSV szerint nincs ismert sérülékenység.',
     remaining: (n) => `A célverziókban még ${n} ismert riasztás marad.`,
@@ -155,11 +157,14 @@ export const dict = {
         d.authEnabled && !d.signedIn
           ? 'Nem találjuk ezt a repót. Ha privát, lépj be GitHubbal, és engedélyezd a hozzáférést.'
           : 'Nem találjuk ezt a repót. Ellenőrizd a címet és az ág nevét; privát repót itt nem tudunk elemezni.',
-      LOCK_NOT_FOUND: () => 'Ebben a repóban nincs package-lock.json. Futtasd az npm install parancsot, és töltsd fel a lockfile-t.',
+      LOCK_NOT_FOUND: () =>
+        'Ebben a repóban nincs lockfile (package-lock.json, pnpm-lock.yaml vagy yarn.lock). Futtasd a telepítést, és töltsd fel a lockfile-t.',
       LOCK_UNSUPPORTED: (d) =>
-        `Ebben a repóban ${(d.found ?? []).join(', ')} van. Egyelőre csak az npm package-lock.json fájlját tudjuk olvasni.`,
+        `Ebben a repóban ${(d.found ?? []).join(', ')} van. Egyelőre csak npm, pnpm és Yarn lockfile-t tudunk olvasni.`,
       LOCK_INVALID_JSON: () => 'A package-lock.json sérült: nem érvényes JSON.',
-      LOCK_UNSUPPORTED_FORMAT: () => 'A package-lock.json formátumát nem ismerjük fel.',
+      LOCK_UNSUPPORTED_FORMAT: (d) =>
+        `A ${d.file ?? 'package-lock.json'} formátumát nem ismerjük fel${d.version ? ` (lockfileVersion ${d.version})` : ''}.`,
+      LOCK_PARSE: (d) => `A ${d.file ?? 'lockfile'} sérült, nem tudjuk beolvasni.`,
       REPO_TOO_LARGE: () => 'Ez a repó túl nagy a webes elemzéshez. Helyben futtatva működik: npx noisegate ./projekt',
       RATE_LIMITED: (d) => `Túl sok elemzést indítottál. Próbáld újra ${Math.ceil((d.retryAfter ?? 60) / 60)} perc múlva.`,
       BUSY: () => 'A szerver most foglalt. Próbáld újra néhány másodperc múlva.',
@@ -253,8 +258,10 @@ export const dict = {
     copied: 'Copied',
     includes: 'This also brings:',
     removedDep: 'removed',
-    overrideLead: 'Add to package.json, then run:',
+    overrideLead: (file) => `Add to ${file}, then run:`,
     overrideReason: (parents) => `A parent package pins the old version (${parents}), so it has to be overridden.`,
+    rangeUnknown: (parents) => `The lockfile does not record which versions the parents allow (${parents}), so the version is pinned.`,
+    noInRangeUpdate: 'Yarn 1 has no reliable command to refresh an indirect dependency, so the version is pinned.',
     alternative: 'Or by upgrading the parent:',
     verifiedClean: 'OSV knows of no vulnerability in the target versions.',
     remaining: (n) => `${plural(n, 'known alert still applies', 'known alerts still apply')} to the target versions.`,
@@ -319,11 +326,14 @@ export const dict = {
         d.authEnabled && !d.signedIn
           ? 'We cannot find that repository. If it is private, sign in with GitHub and allow access to it.'
           : 'We cannot find that repository. Check the URL and the branch name; private repositories cannot be analysed here.',
-      LOCK_NOT_FOUND: () => 'This repository has no package-lock.json. Run npm install and commit the lockfile.',
+      LOCK_NOT_FOUND: () =>
+        'This repository has no lockfile (package-lock.json, pnpm-lock.yaml or yarn.lock). Install the dependencies and commit the lockfile.',
       LOCK_UNSUPPORTED: (d) =>
-        `This repository has ${(d.found ?? []).join(', ')}. So far we can only read npm's package-lock.json.`,
+        `This repository has ${(d.found ?? []).join(', ')}. So far we can only read npm, pnpm and Yarn lockfiles.`,
       LOCK_INVALID_JSON: () => 'package-lock.json is damaged: it is not valid JSON.',
-      LOCK_UNSUPPORTED_FORMAT: () => 'We do not recognise the format of package-lock.json.',
+      LOCK_UNSUPPORTED_FORMAT: (d) =>
+        `We do not recognise the format of ${d.file ?? 'package-lock.json'}${d.version ? ` (lockfileVersion ${d.version})` : ''}.`,
+      LOCK_PARSE: (d) => `${d.file ?? 'The lockfile'} is damaged and cannot be read.`,
       REPO_TOO_LARGE: () => 'This repository is too large for the web analyser. It works locally: npx noisegate ./project',
       RATE_LIMITED: (d) => `You started too many analyses. Try again in ${plural(Math.ceil((d.retryAfter ?? 60) / 60), 'minute', 'minutes')}.`,
       BUSY: () => 'The server is busy. Try again in a few seconds.',

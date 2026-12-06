@@ -714,6 +714,7 @@ main > .home-instrument {
 .cmd code {
   min-width: 0;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .copy {

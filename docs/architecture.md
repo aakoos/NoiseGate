@@ -34,15 +34,23 @@ lockfile ──► csomaglista ──► OSV ──► riasztások ──► 1. 
                                                       reachability/    consolidate.js
 ```
 
-### 1. Beolvasás – `src/parsers/npm.js`
+### 1. Beolvasás – `src/parsers/`
 
-A `package-lock.json` (v1, v2, v3) és az `npm-shrinkwrap.json` olvasása. A kimenet ökoszisztéma-független:
+- `npm.js`: `package-lock.json` (v1, v2, v3) és `npm-shrinkwrap.json`
+- `pnpm.js`: `pnpm-lock.yaml` (5.x, 6.x, 9.x; a pnpm 12 kétdokumentumos formájából az utolsó dokumentum)
+- `yarn.js`: `yarn.lock`, a Yarn 1 saját formátuma és a Yarn 2+ YAML-je
+- `yaml.js`: függőség nélküli YAML-olvasó, csak a lockfile-ok által használt részhalmazra
+- `build.js`: a pnpm és a Yarn feloldott gráfjából ugyanazt az alakot építi, mint az npm-olvasó
+
+Ha több lockfile van egy mappában, a sorrend: `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`. A kimenet ökoszisztéma-független:
 
 - `packages` – minden telepített példány: `{ path, name, version, dev, direct, deps[], bin[] }`
 - `roots` – a projekt (és a workspace-ek) közvetlen függőségei, `dev` jelzővel
 - `dependents` – ki függ egy példánytól, milyen verziótartománnyal
 
 A lockfile minden élt tartalmaz, ezért a „melyik közvetlen függőség húzza be ezt a csomagot?” kérdéshez nem kell a registry (`src/graph.js`).
+
+A pnpm és a Yarn nem rögzít `node_modules` útvonalat, ezért a példányok a telepítést utánzó útvonalat kapnak: a projekt saját `require()`-je által elérhető példány `node_modules/<név>`, a többi pnpm-nél `node_modules/.pnpm/<név>@<verzió>/node_modules/<név>`, Yarn-nál az első használója alá kerül. A `dev` jelzőt az dönti el, hogy éles közvetlen függőségből elérhető-e a csomag. A javítási terv parancsai (`pnpm add`, `yarn add`, `yarn up -R`) és a felülbírálás helye (`overrides` a `pnpm-workspace.yaml`-ban, `resolutions` a `package.json`-ban) a lockfile csomagkezelőjéhez igazodnak.
 
 ### 2. OSV – `src/osv.js`
 
@@ -167,4 +175,6 @@ A token csak a szerver memóriájában él, egy `HttpOnly` munkamenet-sütihez k
 - A függvényszintű szűrés a riasztásban megnevezett nyilvános függvény közvetlen használatát keresi. Ha a csomag egy másik függvénye belül hívja a hibásat, azt nem követi; ezért kerülhet a kiegészítő listába csak teljes belépésipont-lista.
 - Közvetett függőség belsejébe nem látunk: amit egy használt csomag behúz, az valódi marad akkor is, ha a szülő a hibás részt nem használja.
 - Több közvetlen függőség alá tartozó közvetett csomagot a terv nem von össze, külön lépés marad.
-- Csak npm és `package-lock.json`.
+- Csak az npm ökoszisztéma (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`).
+- A `pnpm-lock.yaml` nem tárolja a szülők verziótartományát; registry nélkül a közvetett frissítés felülbírálás lesz.
+- A Yarn 1-nek nincs megbízható parancsa közvetett függőség tartományon belüli frissítésére, ezért ott is `resolutions` a javaslat.

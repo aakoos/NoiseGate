@@ -246,11 +246,11 @@ export async function loadGitHubRepo(input, { token = null, fetchImpl = globalTh
     if (found.length) {
       throw new NoiseGateError(
         'LOCK_UNSUPPORTED',
-        `Found ${found.join(', ')}, but only package-lock.json is supported so far.`,
+        `Found ${found.join(', ')}, but only npm, pnpm and Yarn lockfiles are supported so far.`,
         { found, ecosystems: [...new Set(found.map((f) => UNSUPPORTED_LOCKFILES[f]))] },
       );
     }
-    throw new NoiseGateError('LOCK_NOT_FOUND', `No package-lock.json in ${owner}/${repo}${subdir ? `/${subdir}` : ''}`, {
+    throw new NoiseGateError('LOCK_NOT_FOUND', `No lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock) in ${owner}/${repo}${subdir ? `/${subdir}` : ''}`, {
       owner,
       repo,
       subdir,

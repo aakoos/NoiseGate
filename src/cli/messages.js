@@ -13,7 +13,7 @@ Használat:
   noisegate serve [--port 8787] [--host 127.0.0.1]
 
 Célpont:
-  projektmappa (alapértelmezés: az aktuális mappa), egy package-lock.json útvonala,
+  projektmappa (alapértelmezés: az aktuális mappa), egy lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock) útvonala,
   vagy egy GitHub-repó címe (https://github.com/tulaj/repo)
 
 Kapcsolók:
@@ -46,7 +46,11 @@ Mappa elemzésekor a kód nem hagyja el a gépet: az OSV-nek csak csomagnév és
     alsoNoise: (n) => `+${n} kiszűrt`,
     includes: 'ezzel együtt frissül',
     removed: 'kikerül',
-    overrideHint: 'a package.json-ba, majd:',
+    overrideHint: (file) => `a ${file} fájlba, majd:`,
+    overrideIn: (file) => `add a ${file} fájlhoz:`,
+    thenRun: 'majd:',
+    rangeUnknown: (list) => `a lockfile nem tárolja, milyen tartományt kér a szülő (${list}), ezért rögzítjük`,
+    noInRangeUpdate: 'a Yarn 1-nek nincs megbízható parancsa egy közvetett függőség frissítésére, ezért rögzítjük',
     blockedBy: (list) => `a szülő rögzíti a régi verziót: ${list}`,
     alternative: (cmd, bump) => `vagy: ${cmd}  (${bump})`,
     verifiedClean: 'a célverzióban nincs ismert sérülékenység',
@@ -87,11 +91,13 @@ Mappa elemzésekor a kód nem hagyja el a gépet: az OSV-nek csak csomagnév és
     },
     error: {
       PATH_NOT_FOUND: (d) => `Nincs ilyen fájl vagy mappa: ${d.path}`,
-      LOCK_NOT_FOUND: () => 'Nem találtam package-lock.json fájlt. Futtasd a projekt gyökerében, vagy add meg az útvonalat.',
+      LOCK_NOT_FOUND: () =>
+        'Nem találtam lockfile-t (package-lock.json, pnpm-lock.yaml vagy yarn.lock). Futtasd a projekt gyökerében, vagy add meg az útvonalat.',
       LOCK_UNSUPPORTED: (d) =>
-        `Ezt találtam: ${(d.found ?? []).join(', ')}. Egyelőre csak az npm package-lock.json támogatott.`,
+        `Ezt találtam: ${(d.found ?? []).join(', ')}. Egyelőre csak npm, pnpm és Yarn lockfile támogatott.`,
       LOCK_INVALID_JSON: () => 'A package-lock.json nem érvényes JSON.',
-      LOCK_UNSUPPORTED_FORMAT: () => 'A package-lock.json formátuma ismeretlen.',
+      LOCK_UNSUPPORTED_FORMAT: (d) => `A ${d.file ?? 'package-lock.json'} formátuma ismeretlen${d.version ? ` (lockfileVersion ${d.version})` : ''}.`,
+      LOCK_PARSE: (d) => `A ${d.file ?? 'lockfile'} nem olvasható: ${d.reason ?? 'hibás formátum'}.`,
       URL_INVALID: () => 'Ez nem GitHub-repó címe. Példa: https://github.com/tulaj/repo',
       REPO_NOT_FOUND: () => 'A repó nem található (vagy privát). Privát repóhoz add meg a GITHUB_TOKEN környezeti változót.',
       REPO_TOO_LARGE: () => 'A repó túl nagy az elemzéshez.',
@@ -113,7 +119,7 @@ Usage:
   noisegate serve [--port 8787] [--host 127.0.0.1]
 
 Target:
-  a project folder (default: current directory), the path of a package-lock.json,
+  a project folder (default: current directory), the path of a lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock),
   or a GitHub repository URL (https://github.com/owner/repo)
 
 Options:
@@ -146,7 +152,11 @@ When scanning a folder your code never leaves the machine: OSV only receives pac
     alsoNoise: (n) => `+${n} filtered`,
     includes: 'also brings',
     removed: 'removed',
-    overrideHint: 'in package.json, then:',
+    overrideHint: (file) => `in ${file}, then:`,
+    overrideIn: (file) => `add to ${file}:`,
+    thenRun: 'then:',
+    rangeUnknown: (list) => `the lockfile does not record which range the parent asks for (${list}), so it is pinned`,
+    noInRangeUpdate: 'Yarn 1 has no reliable command to refresh an indirect dependency, so it is pinned',
     blockedBy: (list) => `a parent pins the old version: ${list}`,
     alternative: (cmd, bump) => `or: ${cmd}  (${bump})`,
     verifiedClean: 'no known vulnerability in the target version',
@@ -187,10 +197,11 @@ When scanning a folder your code never leaves the machine: OSV only receives pac
     },
     error: {
       PATH_NOT_FOUND: (d) => `No such file or directory: ${d.path}`,
-      LOCK_NOT_FOUND: () => 'No package-lock.json found. Run this in the project root, or pass the path.',
-      LOCK_UNSUPPORTED: (d) => `Found ${(d.found ?? []).join(', ')}. Only npm's package-lock.json is supported so far.`,
+      LOCK_NOT_FOUND: () => 'No lockfile (package-lock.json, pnpm-lock.yaml or yarn.lock) found. Run this in the project root, or pass the path.',
+      LOCK_UNSUPPORTED: (d) => `Found ${(d.found ?? []).join(', ')}. Only npm, pnpm and Yarn lockfiles are supported so far.`,
       LOCK_INVALID_JSON: () => 'package-lock.json is not valid JSON.',
-      LOCK_UNSUPPORTED_FORMAT: () => 'package-lock.json has an unknown format.',
+      LOCK_UNSUPPORTED_FORMAT: (d) => `${d.file ?? 'package-lock.json'} has an unknown format${d.version ? ` (lockfileVersion ${d.version})` : ''}.`,
+      LOCK_PARSE: (d) => `${d.file ?? 'The lockfile'} could not be read: ${d.reason ?? 'malformed'}.`,
       URL_INVALID: () => 'Not a GitHub repository URL. Example: https://github.com/owner/repo',
       REPO_NOT_FOUND: () => 'Repository not found (or private). For private repositories set the GITHUB_TOKEN environment variable.',
       REPO_TOO_LARGE: () => 'The repository is too large to analyse.',

@@ -18,6 +18,70 @@ import { diff, lte, maxVersion, parse, satisfies } from './semver.js';
 
 export const RISK = { patch: 1, minor: 1.5, major: 4 };
 
+/**
+ * How each package manager installs, updates and pins a version.
+ *   update    in-range refresh of a transitive dependency; null when the manager has no
+ *             reliable command for it (Yarn 1), so the plan pins it with an override instead
+ *   override  the file and the fragment to add to it to force a version
+ */
+const quoteYaml = (s) => JSON.stringify(s);
+export const MANAGERS = {
+  npm: {
+    install: (name, version, dev) => `npm install ${dev ? '--save-dev ' : ''}${name}@${version}`,
+    update: (name) => `npm update ${name}`,
+    overrideFile: 'package.json',
+    override: (name, range) => ({ overrides: { [name]: range } }),
+    reinstall: 'npm install',
+  },
+  pnpm: {
+    install: (name, version, dev) => `pnpm add ${dev ? '--save-dev ' : ''}${name}@${version}`,
+    update: (name) => `pnpm update ${name}`,
+    overrideFile: 'pnpm-workspace.yaml',
+    override: (name, range) => ({ overrides: { [name]: range } }),
+    reinstall: 'pnpm install',
+  },
+  yarn: {
+    install: (name, version, dev) => `yarn add ${dev ? '--dev ' : ''}${name}@${version}`,
+    update: null,
+    overrideFile: 'package.json',
+    override: (name, range) => ({ resolutions: { [name]: range } }),
+    reinstall: 'yarn install',
+  },
+  'yarn-berry': {
+    install: (name, version, dev) => `yarn add ${dev ? '--dev ' : ''}${name}@${version}`,
+    update: (name) => `yarn up -R ${name}`,
+    overrideFile: 'package.json',
+    override: (name, range) => ({ resolutions: { [name]: range } }),
+    reinstall: 'yarn install',
+  },
+};
+
+export function managerOf(lock) {
+  return lock && Object.hasOwn(MANAGERS, lock.manager) ? lock.manager : 'npm';
+}
+
+/** The override fragment as the user pastes it: JSON members for package.json, YAML otherwise. */
+export function patchText(file, patch) {
+  if (file.endsWith('.json')) {
+    const json = (obj) =>
+      Object.entries(obj)
+        .map(([k, v]) => `${JSON.stringify(k)}: ${v && typeof v === 'object' ? `{ ${json(v)} }` : JSON.stringify(v)}`)
+        .join(', ');
+    return json(patch);
+  }
+  const lines = [];
+  const walk = (obj, depth) => {
+    for (const [key, value] of Object.entries(obj)) {
+      if (value && typeof value === 'object') {
+        lines.push(`${'  '.repeat(depth)}${key}:`);
+        walk(value, depth + 1);
+      } else lines.push(`${'  '.repeat(depth)}${quoteYaml(key)}: ${quoteYaml(String(value))}`);
+    }
+  };
+  walk(patch, 0);
+  return lines.join('\n');
+}
+
 export function riskOf(from, to) {
   const kind = diff(from, to);
   const bump = kind === 'major' || kind === 'minor' ? kind : 'patch';
@@ -50,6 +114,8 @@ export function sortPlan(plan) {
  */
 export function buildPlan({ alerts, lock }) {
   const graph = createGraph(lock);
+  const manager = managerOf(lock);
+  const pm = MANAGERS[manager];
   const groups = new Map();
   for (const alert of alerts) {
     const id = `${alert.package.name}@${alert.package.version}`;
@@ -95,7 +161,9 @@ export function buildPlan({ alerts, lock }) {
       dev: group.pkg.dev,
       strategy: 'install',
       command: '',
+      manager,
       manifestPatch: null,
+      patchFile: null,
       blockers: [],
       roots: [...roots.values()],
       rootPath: null,
@@ -112,7 +180,7 @@ export function buildPlan({ alerts, lock }) {
       const root = lock.roots.find((r) => group.pkg.paths.includes(r.path));
       item.rootPath = root?.path ?? null;
       item.roots = [];
-      item.command = installCommand(name, target, root?.dev);
+      item.command = installCommand(name, target, root?.dev, manager);
     } else {
       // A transitive dependency can only move freely inside the ranges its parents declare.
       const blockers = [];
@@ -124,18 +192,20 @@ export function buildPlan({ alerts, lock }) {
           const key = `${parent.name}@${parent.version}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          blockers.push({ parent: parent.name, parentVersion: parent.version, range: edge.range, direct: parent.direct });
+          // range null: the lockfile does not record what the parent asked for (pnpm).
+          blockers.push({ parent: parent.name, parentVersion: parent.version, range: edge.range ?? '?', direct: parent.direct });
         }
       }
-      if (!blockers.length) {
+      if (!blockers.length && pm.update) {
         item.strategy = 'update';
-        item.command = `npm update ${name}`;
+        item.command = pm.update(name);
       } else {
         // Forcing a version a parent did not ask for is never as safe as a plain patch.
         item.strategy = 'override';
         item.blockers = blockers;
-        item.manifestPatch = { overrides: { [name]: `^${target}` } };
-        item.command = 'npm install';
+        item.patchFile = pm.overrideFile;
+        item.manifestPatch = pm.override(name, `^${target}`);
+        item.command = pm.reinstall;
       }
     }
 
@@ -146,6 +216,6 @@ export function buildPlan({ alerts, lock }) {
   return { plan: sortPlan(plan), unfixable };
 }
 
-export function installCommand(name, version, dev = false) {
-  return `npm install ${dev ? '--save-dev ' : ''}${name}@${version}`;
+export function installCommand(name, version, dev = false, manager = 'npm') {
+  return (MANAGERS[manager] ?? MANAGERS.npm).install(name, version, dev);
 }

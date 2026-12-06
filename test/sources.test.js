@@ -218,13 +218,13 @@ test('helpful errors: missing repository, missing or unsupported lockfile', asyn
   const empty = fakeGitHub({});
   await assert.rejects(loadGitHubRepo('owner/repo', { fetchImpl: empty.fetchImpl }), hasCode('REPO_NOT_FOUND'));
 
-  const noLock = fakeGitHub({ [HEAD_URL]: makeTarGz({ 'index.js': 'x', 'sub/yarn.lock': 'x' }) });
+  const noLock = fakeGitHub({ [HEAD_URL]: makeTarGz({ 'index.js': 'x', 'sub/bun.lock': 'x' }) });
   await assert.rejects(loadGitHubRepo('owner/repo', { fetchImpl: noLock.fetchImpl }), hasCode('LOCK_NOT_FOUND'));
 
-  const yarn = fakeGitHub({ [HEAD_URL]: makeTarGz({ 'yarn.lock': '# yarn', 'package.json': '{}' }) });
-  await assert.rejects(loadGitHubRepo('owner/repo', { fetchImpl: yarn.fetchImpl }), (err) => {
+  const bun = fakeGitHub({ [HEAD_URL]: makeTarGz({ 'bun.lock': '{}', 'package.json': '{}' }) });
+  await assert.rejects(loadGitHubRepo('owner/repo', { fetchImpl: bun.fetchImpl }), (err) => {
     assert.equal(err.code, 'LOCK_UNSUPPORTED');
-    assert.deepEqual(err.details.found, ['yarn.lock']);
+    assert.deepEqual(err.details.found, ['bun.lock']);
     return true;
   });
 
@@ -326,11 +326,11 @@ test('loadDirectory explains what is missing', async () => {
   await assert.rejects(loadDirectory(join(scratch, 'does-not-exist')), hasCode('PATH_NOT_FOUND'));
   const empty = await makeProject('empty', { 'index.js': 'x' });
   await assert.rejects(loadDirectory(empty), hasCode('LOCK_NOT_FOUND'));
-  const pnpm = await makeProject('pnpm', { 'pnpm-lock.yaml': 'lockfileVersion: 9', 'package.json': '{}' });
-  await assert.rejects(loadDirectory(pnpm), (err) => {
+  const bun = await makeProject('bun', { 'bun.lock': '{}', 'package.json': '{}' });
+  await assert.rejects(loadDirectory(bun), (err) => {
     assert.equal(err.code, 'LOCK_UNSUPPORTED');
-    assert.deepEqual(err.details.ecosystems, ['pnpm']);
+    assert.deepEqual(err.details.ecosystems, ['Bun']);
     return true;
   });
-  await assert.rejects(loadDirectory(join(pnpm, 'pnpm-lock.yaml')), hasCode('LOCK_UNSUPPORTED'));
+  await assert.rejects(loadDirectory(join(bun, 'bun.lock')), hasCode('LOCK_UNSUPPORTED'));
 });
